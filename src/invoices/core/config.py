@@ -29,7 +29,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",  # absolute path, independent of CWD
-        extra="ignore",        # ignore env/.env keys that don't match a field
+        extra="ignore",  # ignore env/.env keys that don't match a field
         case_sensitive=False,  # DATABASE_URL and database_url are the same
     )
 
@@ -38,14 +38,14 @@ class Settings(BaseSettings):
     database_url: str
 
     # --- Azure Document Intelligence (Phase 1/2) ---
-    # Optional *for now* — not provisioned yet. We tighten these to required in Phase 1.
-    documentintelligence_endpoint: str | None = None
-    documentintelligence_key: str | None = None
+    # Required now that the resource is connected: fail fast if a secret goes missing.
+    documentintelligence_endpoint: str
+    documentintelligence_key: str
 
     # --- Azure AI Search (Phase 1/4) ---
-    azure_search_endpoint: str | None = None
-    azure_search_key: str | None = None
-    azure_search_index: str = "invoices"
+    azure_search_endpoint: str
+    azure_search_key: str
+    azure_search_index: str = "invoices-rag"  # our own index on the shared service
 
     # --- App ---
     # Literal constrains the allowed values: anything else fails validation at startup.
