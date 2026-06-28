@@ -1,0 +1,10 @@
+# Line-ending policy, pinned in the repo so every machine behaves identically.
+# Store everything as LF in the repo and check it out as LF everywhere — ideal
+# since this code ultimately runs in Linux containers.
+* text=auto eol=lf
+
+# Windows-only batch files genuinely need CRLF.
+*.bat text eol=crlf
+
+# Never normalize binary files.
+*.pdf binary
