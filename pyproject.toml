@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "invoices"
+version = "0.1.0"
+description = "Mendeley Invoice Pipeline — ingestion + agentic API over invoice PDFs"
+requires-python = ">=3.11"
+dependencies = [
+    # Shared core only. Per-concern deps live in optional-dependencies below
+    # and are installed per phase to keep the base small.
+    "pydantic>=2",
+    "pydantic-settings>=2",
+]
+
+[project.optional-dependencies]
+# Installed in Phase 3+ (SQL storage)
+db = [
+    "sqlalchemy>=2",
+    "asyncpg>=0.29",
+]
+# Installed in Phase 1/2/4 (Azure ingestion)
+ingestion = [
+    "azure-ai-documentintelligence",
+    "azure-search-documents",
+]
+# Installed in Phase 7 (API)
+api = [
+    "fastapi",
+    "uvicorn[standard]",
+]
+# Installed in Phase 6 (agent)
+agent = [
+    "langgraph",
+    "langchain-core",
+]
+# Dev tooling — installed now
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+    "mypy",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/invoices"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
