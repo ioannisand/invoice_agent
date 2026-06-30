@@ -1,0 +1,31 @@
+# Local development stack. Our app code runs in the venv (host) and connects to these.
+# The `api` service joins in Phase 8, once there's a Dockerfile + app to containerize.
+
+services:
+  db:
+    image: postgres:17                 # pinned major version — no surprise upgrades
+    container_name: invoices_db
+    environment:                       # these MUST match DATABASE_URL in .env
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: invoices
+    ports:
+      - "5432:5432"                    # host:container — lets venv code reach localhost:5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data  # named volume = data survives restarts (stateful!)
+    healthcheck:                       # so we (and the future api) know when it's truly ready
+      test: ["CMD-SHELL", "pg_isready -U postgres -d invoices"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  adminer:
+    image: adminer:4                   # lightweight web UI to inspect the DB
+    container_name: invoices_adminer
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+
+volumes:
+  pgdata:                              # declared here, mounted by `db` above

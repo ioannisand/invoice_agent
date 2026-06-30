@@ -58,8 +58,8 @@ src/invoices/
   `prebuilt-invoice` model, model output into a Pydantic `Invoice` schema.  ✅ DONE
 - **Phase 3 — SQL storage**: relational schema (invoices/line_items/vendors), async
   SQLAlchemy, persist parsed invoices. Local Postgres first.  ← CURRENT
-- **Phase 4 — Vector index (AI Search)**: index schema, chunking + embeddings, push
-  docs, test semantic query.
+- **Phase 4 — Vector index (LOCAL: pgvector)**: ~~Azure AI Search~~ dropped. Local
+  embeddings (fastembed/sentence-transformers) into **pgvector** in Postgres; semantic query.
 - **Phase 5 — Batch ingestion (1,000)**: concurrency, throttling/backoff, retries,
   logging, progress.
 - **Phase 6 — Agent (LangGraph)**: router graph — intent routing, SQL tool, Search
@@ -90,6 +90,13 @@ src/invoices/
 - **Dev approach: vertical slice first.** Thin end-to-end on ~3–5 invoices
   (parse→SQL→search→mini-agent→one API route), THEN scale & harden. Feature layers go
   thin-first; foundational layers (infra/config) are completed fully.
+- **Azure AI Search: DROPPED** (losing Azure 2026-06-30 noon). Semantic path goes LOCAL:
+  **pgvector** in our Postgres (swap compose image to `pgvector/pgvector:pg17`). (Phase 4)
+- **Agent LLM: Claude (Anthropic)**, not Azure OpenAI. (Phase 6)
+- **Embeddings: local model** (e.g. fastembed / sentence-transformers) — Anthropic has no
+  embeddings API and Azure OpenAI is gone. (Phase 4)
+- **No Azure after 2026-06-30 noon.** DI parsing done up front; results frozen to
+  `exports/invoices.json` (git-tracked) and reloaded at home — no re-parsing.
 
 ## Azure resources (reference) — all in RG_EDL_REGULATIONS, public access ON
 
@@ -123,21 +130,22 @@ the API entrypoint doesn't use DI. Split per-entrypoint config when we separate 
 
 ## Open questions (resolve at the relevant phase)
 
-1. Embedding model — **Azure OpenAI available** (`cog-openai-regulations`); still need to
-   confirm a deployed *embedding* model exists. (Phase 4)
-2. Agent reasoning LLM — Azure OpenAI vs Anthropic/Claude? (Phase 6, still open)
+1. ~~Embedding via Azure OpenAI~~ → Azure gone. Use a **local** embedding model
+   (fastembed / sentence-transformers) into **pgvector**. (Phase 4)
+2. ~~Agent LLM~~ → **Claude (Anthropic)**. Resolved.
 3. ~~Dataset location~~ → resolved; see "Dataset (reference)" above. Using valid-info PDFs
    for the slice (a few copied into `data/valid/`, gitignored).
 4. ~~Python 3.14 viability~~ → **works** (install + config verified). Resolved.
 
 ## Current status — where we left off
 
-**Date:** 2026-06-28
-**Phase:** 2 ✅ DONE → starting Phase 3 (SQL storage, thin)
-**Done (Phase 2):** PDF → typed `Invoice` working end-to-end on invoice_1. IBAN extracted
-as a structured field (`PaymentDetails[0].IBAN`, conf ~0.98). Pydantic `Invoice`/`LineItem`
-(lenient, `Decimal` money) + DI→Invoice mapper (`ingestion/parse.py`); currency comma-decimal
-verified (212.09, not 21209). Throwaway `scripts/inspect_invoice.py` + `scripts/parse_invoice.py`.
-**Dev strategy:** Vertical slice first (see Decisions log).
-**Next:** Phase 3 (thin) — stand up local Postgres, define SQLAlchemy tables mirroring the
-`Invoice` schema, persist invoice_1. Gate: confirm Docker is available for Postgres.
+**Date:** 2026-06-30
+**Phase:** 3 ✅ (slice) DONE → MIGRATING off company laptop + Azure (access ends noon)
+**Done (Phase 3):** SQLAlchemy ORM (`InvoiceRow`/`LineItemRow`), async engine/session,
+Pydantic→ORM mapper (`ingestion/store.py`), local Postgres via docker-compose (+ adminer);
+invoice_1 persisted + read back.
+**MIGRATION (2026-06-30):** copy ~100+ valid PDFs into `data/valid/` → `batch_parse_export.py`
+parses (Azure DI) + stores in Postgres + freezes to `exports/invoices.json` (git-tracked) →
+push to GitHub. AT HOME: clone, venv + `pip install -e ".[db]"`, `docker compose up -d`,
+`python scripts/load_export.py` (no Azure).
+**Next (at home):** Phase 4 with pgvector + local embeddings; Phase 6 agent on Claude.

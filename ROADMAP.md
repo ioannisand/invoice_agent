@@ -12,7 +12,7 @@ layers go thin-first.
 | ✅ | **1 — Azure provisioning** | Connect to existing Document Intelligence + AI Search; endpoints/keys into `.env`; config required. |
 | ✅ | **2 — Single-invoice extraction** | Parse one PDF via `prebuilt-invoice`; map output to Pydantic `Invoice`/`LineItem`. |
 | 🔨 | **3 — SQL storage** *(current)* | Local Postgres; SQLAlchemy tables mirroring `Invoice`; persist + read back one invoice. |
-| ⬜ | **4 — Vector index (AI Search)** | Index schema, chunking + embeddings, push docs, test a semantic query. |
+| ⬜ | **4 — Vector index (pgvector, local)** | ~~Azure AI Search~~ dropped. Local embeddings (fastembed) into pgvector in Postgres; semantic query. |
 | ⬜ | **5 — Batch ingestion (1,000)** | Concurrency, throttling/backoff, retries, logging, progress over the full dataset. |
 | ⬜ | **6 — Agent (LangGraph)** | Router graph: intent routing → SQL tool / Search tool → answer synthesis. |
 | ⬜ | **7 — FastAPI service** | Async endpoints, Pydantic request/response, client lifespan, health checks. |
